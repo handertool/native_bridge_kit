@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Coordinated release with CI validation improvements; annotation API unchanged.
+
 ## 0.1.5
 
 - Coordinated release with generator and drift-check improvements; annotation API unchanged.

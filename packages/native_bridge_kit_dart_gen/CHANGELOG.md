@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Coordinated release with CI validation improvements; generator behavior unchanged.
+
 ## 0.1.5
 
 - Fail generation for unsupported return types and parameterized streams.

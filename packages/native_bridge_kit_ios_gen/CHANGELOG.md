@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Coordinated release with CI validation improvements; generator behavior unchanged.
+
 ## 0.1.5
 
 - Honor explicit method and stream wire-name overrides in generated Swift.

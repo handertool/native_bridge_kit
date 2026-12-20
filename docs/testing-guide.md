@@ -392,7 +392,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.0.0'
+          flutter-version: '3.47.2'
 
       - name: Get dependencies
         run: flutter pub get

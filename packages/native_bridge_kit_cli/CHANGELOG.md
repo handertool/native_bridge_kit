@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Coordinated release with CI validation improvements; CLI behavior unchanged.
+
 ## 0.1.5
 
 - Compare resolved wire names and method-versus-stream kinds in drift-check.

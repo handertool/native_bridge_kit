@@ -1,0 +1,43 @@
+name: Pull request CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  linux-android:
+    name: Linux / Android checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+      - name: Analyze and test Dart packages and apps
+        run: bash .github/scripts/run-dart-ci.sh
+      - name: Compile generated Kotlin
+        run: ./android/gradlew --no-daemon -p .github/fixtures/android compileKotlin
+      - name: Compile example generated Kotlin
+        run: >-
+          ./android/gradlew --no-daemon -p .github/fixtures/android --rerun-tasks
+          -PgeneratedSourceDir=../../../examples/device-info-app/lib/native
+          compileKotlin
+
+  macos-ios:
+    name: macOS / iOS checks
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile generated Swift
+        run: bash .github/scripts/compile-generated-swift.sh
