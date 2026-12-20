@@ -14,7 +14,7 @@ if [[ "$ref_name" == "v0.1.6" ]]; then
 elif [[ "$ref_name" == *-recover* ]]; then
   echo "Recovery must use the exact v0.1.6 tag: $ref_name" >&2
   exit 1
-elif [[ "$ref_name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$ ]]; then
+elif [[ "$ref_name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*)?(\+[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*)?$ ]]; then
   package_names=all
 else
   echo "Not a supported release tag: $ref_name" >&2
