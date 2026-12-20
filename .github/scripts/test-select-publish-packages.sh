@@ -31,17 +31,15 @@ assert_rejected() {
   fi
 }
 
+assert_selection \
+  'v0.1.6' \
+  'native_bridge_kit,native_bridge_kit_ios_gen,native_bridge_kit_gen,native_bridge_kit_cli'
 assert_selection 'v0.1.7' 'all'
 assert_selection 'v0.1.7-rc.1' 'all'
-assert_selection \
-  'v0.1.6-recover-native_bridge_kit+native_bridge_kit_ios_gen+native_bridge_kit_gen+native_bridge_kit_cli' \
-  'native_bridge_kit,native_bridge_kit_ios_gen,native_bridge_kit_gen,native_bridge_kit_cli'
-assert_selection 'v0.1.6-recover-native_bridge_kit' 'native_bridge_kit'
 
+assert_rejected 'v0.1.6-recover-native_bridge_kit+native_bridge_kit_cli'
 assert_rejected 'v0.1.6-recover-'
-assert_rejected 'v0.1.6-recover-native_bridge_kit+'
-assert_rejected 'v0.1.6-recover-native_bridge_kit++native_bridge_kit_cli'
-assert_rejected 'v0.1.6-recover-unknown_package'
 assert_rejected 'v0.1.6-recovery-native_bridge_kit'
+assert_rejected 'not-a-release'
 
 echo 'All package selector tests passed.'
