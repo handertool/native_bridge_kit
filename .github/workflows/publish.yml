@@ -4,46 +4,18 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+*'
-  workflow_dispatch:
-    inputs:
-      packages:
-        description: Comma-separated package names to publish, or all
-        required: false
-        default: all
-        type: string
 
 jobs:
   validate_selection:
     name: Validate package selection
     runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.select.outputs.packages }}
     steps:
-      - name: Validate selected packages
-        env:
-          PACKAGES: ${{ inputs.packages }}
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" || "$PACKAGES" == "all" ]]; then
-            exit 0
-          fi
-          if [[ -z "$PACKAGES" ]]; then
-            echo "Package selection must be 'all' or a comma-separated package list." >&2
-            exit 1
-          fi
-          if [[ "$PACKAGES" == ,* || "$PACKAGES" == *, || "$PACKAGES" == *,,* ]]; then
-            echo "Package selection contains an empty entry." >&2
-            exit 1
-          fi
-          IFS=',' read -r -a packages <<< "$PACKAGES"
-          for package in "${packages[@]}"; do
-            case "$package" in
-              native_bridge_kit_annotation|native_bridge_kit|native_bridge_kit_dart_gen|native_bridge_kit_android_gen|native_bridge_kit_ios_gen|native_bridge_kit_gen|native_bridge_kit_cli)
-                ;;
-              *)
-                echo "Unknown package: $package" >&2
-                exit 1
-                ;;
-            esac
-          done
+      - uses: actions/checkout@v4
+      - name: Select packages from release tag
+        id: select
+        run: bash .github/scripts/select-publish-packages.sh
 
   publish_annotation:
     if: >-
@@ -52,9 +24,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_annotation,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_annotation,')
         )
       }}
     needs: validate_selection
@@ -72,9 +43,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit,')
         )
       }}
     needs: [validate_selection, publish_annotation]
@@ -92,9 +62,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_dart_gen,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_dart_gen,')
         )
       }}
     needs: [validate_selection, publish_runtime]
@@ -112,9 +81,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_android_gen,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_android_gen,')
         )
       }}
     needs: [validate_selection, publish_dart_gen]
@@ -132,9 +100,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_ios_gen,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_ios_gen,')
         )
       }}
     needs: [validate_selection, publish_android_gen]
@@ -152,9 +119,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_gen,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_gen,')
         )
       }}
     needs: [validate_selection, publish_ios_gen]
@@ -172,9 +138,8 @@ jobs:
         !cancelled() &&
         !failure() &&
         (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.packages == 'all' ||
-          contains(format(',{0},', inputs.packages), ',native_bridge_kit_cli,')
+          needs.validate_selection.outputs.packages == 'all' ||
+          contains(format(',{0},', needs.validate_selection.outputs.packages), ',native_bridge_kit_cli,')
         )
       }}
     needs: [validate_selection, publish_gen]
