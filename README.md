@@ -76,28 +76,36 @@ The published packages include the runtime, annotations, generators, and CLI:
 
 ```yaml
 dependencies:
-  native_bridge_kit: ^0.1.4
+  native_bridge_kit: ^0.1.6
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  native_bridge_kit_gen: ^0.1.6
 ```
 
-When using code generation, add the generator facade as a development dependency:
+Then resolve dependencies and generate the Dart bridge and native scaffolds:
 
 ```bash
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-The planned supporting packages are:
+The generator facade includes the Dart, Android, and iOS generators. If you need
+only selected outputs, depend on the individual generator packages:
 
-- `native_bridge_kit_annotation`
 - `native_bridge_kit_dart_gen`
 - `native_bridge_kit_android_gen`
 - `native_bridge_kit_ios_gen`
 
 ## Quick start
 
-The contract and generation example below is available in this repository. The generator packages will be added to pub.dev in a later release.
+The contract and generation example below is also available in this repository.
 
 ### 1. Define a contract
+
+The runtime and generator packages are published on pub.dev. Add
+`native_bridge_kit: ^0.1.6` and `native_bridge_kit_gen: ^0.1.6` as shown in
+[Installation](#installation).
 
 Create `lib/native/device_info_bridge.dart`:
 
@@ -126,7 +134,7 @@ The contract declares the API and channel prefix. The Dart generator derives wir
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-Depending on the configured builders, generated output includes:
+The generator facade produces:
 
 ```text
 lib/native/device_info_bridge.g.dart

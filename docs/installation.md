@@ -6,9 +6,10 @@ Complete platform-specific installation and setup instructions for native_bridge
 
 Before installing, ensure you have:
 
-- **Dart & Flutter**: Flutter 3.0+ and Dart 3.0+
+- **Dart & Flutter**: Dart SDK 3.11.5 or later, with a Flutter release that
+  bundles that Dart version or newer
   ```bash
-  flutter --version  # Should show 3.0 or later
+  flutter --version  # Check the bundled Dart version is 3.11.5 or later
   ```
 
 - **Git**: For cloning and version control
@@ -186,13 +187,13 @@ flutter doctor
 dependencies:
   flutter:
     sdk: flutter
-  native_bridge_kit: ^0.1.0        # runtime + annotations
+  native_bridge_kit: ^0.1.6        # runtime + annotations
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   build_runner: ^2.4.0
-  native_bridge_kit_gen: ^0.1.0    # available in a later release
+  native_bridge_kit_gen: ^0.1.6    # Dart, Android, and iOS generators
 ```
 
 ### 2. Get Dependencies
@@ -204,10 +205,10 @@ flutter pub get
 ### 3. Run Code Generation
 
 ```bash
-flutter pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 # For continuous generation during development
-flutter pub run build_runner watch
+dart run build_runner watch --delete-conflicting-outputs
 ```
 
 ---
@@ -220,21 +221,21 @@ If you only target one platform, you can import sub-packages directly instead of
 # Android-only (no Swift stubs)
 dev_dependencies:
   build_runner: ^2.4.0
-  native_bridge_kit_dart_gen: ^0.1.0
-  native_bridge_kit_android_gen: ^0.1.0
+  native_bridge_kit_dart_gen: ^0.1.6
+  native_bridge_kit_android_gen: ^0.1.6
 
 # iOS-only (no Kotlin stubs)
 dev_dependencies:
   build_runner: ^2.4.0
-  native_bridge_kit_dart_gen: ^0.1.0
-  native_bridge_kit_ios_gen: ^0.1.0
+  native_bridge_kit_dart_gen: ^0.1.6
+  native_bridge_kit_ios_gen: ^0.1.6
 
 # Pure Dart / server-side (no Flutter runtime)
 dependencies:
-  native_bridge_kit_annotation: ^0.1.0
+  native_bridge_kit_annotation: ^0.1.6
 dev_dependencies:
   build_runner: ^2.4.0
-  native_bridge_kit_dart_gen: ^0.1.0
+  native_bridge_kit_dart_gen: ^0.1.6
 ```
 
 ---
@@ -245,7 +246,7 @@ dev_dependencies:
 
 ```bash
 # Install globally (once per machine / CI setup step)
-dart pub global activate native_bridge_kit_cli
+dart pub global activate native_bridge_kit_cli 0.1.6
 
 # Run drift-check from your project root
 drift_check
@@ -260,7 +261,7 @@ Use `drift_check` in CI to catch contract-handler drift before it reaches produc
 # Example GitHub Actions step
 - name: Check for bridge drift
   run: |
-    dart pub global activate native_bridge_kit_cli
+    dart pub global activate native_bridge_kit_cli 0.1.6
     drift_check --fail-on-drift
 ```
 
@@ -368,8 +369,8 @@ flutter pub global activate build_runner
 flutter pub get
 
 # Clean and rebuild
-flutter pub run build_runner clean
-flutter pub run build_runner build
+dart run build_runner clean
+dart run build_runner build --delete-conflicting-outputs
 ```
 
 ### "Kotlin/Swift compiler errors"

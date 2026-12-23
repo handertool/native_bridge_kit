@@ -4,24 +4,43 @@ This guide walks through creating a Dart contract, generating native code, imple
 
 ---
 
+## Install the packages
+
+Add the runtime and generator facade to `pubspec.yaml`:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  native_bridge_kit: ^0.1.6
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  native_bridge_kit_gen: ^0.1.6
+```
+
+The generator facade includes the Dart, Android, and iOS generators. The
+published runtime requires Dart SDK 3.11.5 or later; use a Flutter release
+that bundles a compatible Dart SDK. Then run `flutter pub get`.
+
 ## Step 1: Define Your Bridge Contract
 
 Create a new file `lib/native/device_bridge.dart`:
 
 ```dart
-import 'package:native_bridge_kit_annotation/native_bridge_kit_annotation.dart';
+import 'package:native_bridge_kit/native_bridge_kit.dart';
 
 part 'device_bridge.g.dart';
 
-@NativeBridge()
+@NativeBridge(channelPrefix: 'device')
 abstract class DeviceBridge {
+  factory DeviceBridge(BridgeTransport transport) = _$DeviceBridge;
+
   /// Get the device model name
-  @NativeMethod()
-  Future<String> getModel();
+  Future<String?> getModel();
 
   /// Get current battery percentage (0-100)
-  @NativeMethod()
-  Future<int> getBatteryLevel();
+  Future<int?> getBatteryLevel();
 
   /// Stream of battery level updates
   @NativeStream()
@@ -43,23 +62,24 @@ Check that you have:
 Run the code generator:
 
 ```bash
-flutter pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 ```
 
 **What was generated:**
 
 - ✓ `lib/native/device_bridge.g.dart` — Dart implementation (auto-generated, don't edit)
-- ✓ `android/app/src/main/kotlin/.../DeviceBridgeHandler.g.kt` — Android Kotlin stubs
-- ✓ `ios/Runner/DeviceBridgeHandler.g.swift` — iOS Swift stubs
+- ✓ `lib/native/device_bridge.g.kt` — Android Kotlin handler scaffold
+- ✓ `lib/native/device_bridge.g.swift` — iOS Swift handler scaffold
 
 ### ✓ Verification Checkpoint 2
 
 Run:
 ```bash
-ls lib/native/device_bridge.g.dart
+ls lib/native/device_bridge.g.dart lib/native/device_bridge.g.kt lib/native/device_bridge.g.swift
 ```
 
-Should show: `device_bridge.g.dart` exists ✓
+All three generated files should exist. The Kotlin and Swift files are
+scaffolds; implement and register handlers in your app's native host code.
 
 ---
 
@@ -86,7 +106,7 @@ class DeviceBridgeHandler(private val context: Context) {
   fun getBatteryLevel(): Int {
     // BEGIN_USER_CODE
     val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-    return batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+    return batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
     // END_USER_CODE
   }
 
@@ -179,57 +199,41 @@ Create `test/device_bridge_test.dart`:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/native/device_bridge.g.dart';
 import 'package:native_bridge_kit/native_bridge_kit.dart';
+import 'package:my_app/native/device_bridge.dart';
 
 void main() {
   group('DeviceBridge', () {
     test('getModel returns expected device model', () async {
-      // Setup mock transport
-      final transport = MockBridgeTransport();
-      transport.stubMethodValue('getModel', 'Pixel 6');
+      final transport = MockBridgeTransport()
+        ..stubMethodValue('device', 'get_model', 'Pixel 6');
+      final bridge = DeviceBridge(transport);
 
-      // Create bridge instance with mock
-      final bridge = DeviceBridgeImpl(transport);
-
-      // Test
-      final model = await bridge.getModel();
-
-      // Assert
-      expect(model, equals('Pixel 6'));
-    });
-
-    test('getBatteryLevel returns valid battery percentage', () async {
-      final transport = MockBridgeTransport();
-      transport.stubMethodValue('getBatteryLevel', 75);
-
-      final bridge = DeviceBridgeImpl(transport);
-      final level = await bridge.getBatteryLevel();
-
-      expect(level, equals(75));
-      expect(level, greaterThanOrEqualTo(0));
-      expect(level, lessThanOrEqualTo(100));
+      expect(await bridge.getModel(), 'Pixel 6');
     });
 
     test('batteryUpdates emits multiple values', () async {
-      final transport = MockBridgeTransport();
-      transport.stubStreamValues('batteryUpdates', [100, 95, 90, 85]);
-
-      final bridge = DeviceBridgeImpl(transport);
-      final updates = await bridge.batteryUpdates.toList();
+      final transport = MockBridgeTransport()
+        ..stubStreamValues('device/battery_updates', [100, 95, 90, 85]);
+      final bridge = DeviceBridge(transport);
+      final updates = await bridge.batteryUpdates().toList();
 
       expect(updates, equals([100, 95, 90, 85]));
     });
 
     test('getBatteryLevel handles errors', () async {
-      final transport = MockBridgeTransport();
-      transport.stubMethodError('getBatteryLevel', 'BATTERY_ERROR');
-
-      final bridge = DeviceBridgeImpl(transport);
+      final transport = MockBridgeTransport()
+        ..stubMethodError(
+          'device',
+          'get_battery_level',
+          code: 'BATTERY_ERROR',
+          message: 'Battery unavailable',
+        );
+      final bridge = DeviceBridge(transport);
 
       expect(
-        bridge.getBatteryLevel(),
-        throwsException,
+        () => bridge.getBatteryLevel(),
+        throwsA(isA<MockNativeException>()),
       );
     });
   });
@@ -263,7 +267,7 @@ Now connect everything in your app:
 // lib/main.dart
 import 'package:flutter/material.dart';
 import 'package:native_bridge_kit/native_bridge_kit.dart';
-import 'native/device_bridge.g.dart';
+import 'native/device_bridge.dart';
 
 void main() {
   runApp(const MyApp());
@@ -278,15 +282,15 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late DeviceBridge _bridge;
-  String _model = 'Loading...';
-  int _battery = 0;
+  String? _model = 'Loading...';
+  int? _battery = 0;
 
   @override
   void initState() {
     super.initState();
     // Use real MethodChannelTransport on device
     // Use MockBridgeTransport for testing
-    _bridge = DeviceBridgeImpl(MethodChannelTransport());
+    _bridge = DeviceBridge(MethodChannelTransport());
     _loadDeviceInfo();
   }
 
@@ -295,7 +299,7 @@ class _MyAppState extends State<MyApp> {
       final model = await _bridge.getModel();
       final battery = await _bridge.getBatteryLevel();
       setState(() {
-        _model = model;
+        _model = model ?? 'Unavailable';
         _battery = battery;
       });
     } catch (e) {
@@ -315,8 +319,8 @@ class _MyAppState extends State<MyApp> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Device: $_model'),
-              Text('Battery: $_battery%'),
+              Text('Device: ${_model ?? 'Unavailable'}'),
+              Text('Battery: ${_battery ?? 'Unavailable'}%'),
               ElevatedButton(
                 onPressed: _loadDeviceInfo,
                 child: const Text('Refresh'),
@@ -368,7 +372,7 @@ Congratulations! You've successfully:
 
 **Add new methods to your bridge:**
 1. Add method to `DeviceBridge` contract
-2. Run `flutter pub run build_runner build`
+2. Run `dart run build_runner build --delete-conflicting-outputs`
 3. Implement in Kotlin handler
 4. Implement in Swift handler
 5. Write unit tests
