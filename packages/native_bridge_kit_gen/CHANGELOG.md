@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Coordinated patch release; facade behavior unchanged.
+
 ## 0.1.6
 
 - Coordinated release with CI validation improvements; package facade unchanged.

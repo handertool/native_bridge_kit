@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Coordinated patch release; annotation API unchanged.
+
 ## 0.1.6
 
 - Coordinated release with CI validation improvements; annotation API unchanged.
